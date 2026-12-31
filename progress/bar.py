@@ -24,6 +24,7 @@ from .colors import color
 
 class Bar(Progress):
     width = 32
+    max_line_width = None
     suffix = '%(index)d/%(max)d'
     bar_prefix = ' |'
     bar_suffix = '| '
@@ -32,16 +33,24 @@ class Bar(Progress):
     color = None
 
     def update(self):
-        filled_length = int(self.width * self.progress)
-        empty_length = self.width - filled_length
-
         message = self.message % self
+        suffix = self.suffix % self
+        width = self.width
+        if self.max_line_width is not None:
+            labels = (len(message) + len(self.bar_prefix) +
+                      len(self.bar_suffix) + len(suffix))
+            width = min(width, max(0, self.max_line_width - labels))
+
+        bar = self._render_bar(width)
+        self.writeln(''.join([message, self.bar_prefix, bar, self.bar_suffix, suffix]))
+
+    def _render_bar(self, width):
+        filled_length = int(width * self.progress)
+        empty_length = width - filled_length
+
         bar = color(self.fill * filled_length, fg=self.color)
         empty = self.empty_fill * empty_length
-        suffix = self.suffix % self
-        line = ''.join([message, self.bar_prefix, bar, empty, self.bar_suffix,
-                        suffix])
-        self.writeln(line)
+        return bar + empty
 
 
 class ChargingBar(Bar):
@@ -68,21 +77,17 @@ class IncrementalBar(Bar):
     else:
         phases = (' ', '▏', '▎', '▍', '▌', '▋', '▊', '▉', '█')
 
-    def update(self):
+    def _render_bar(self, width):
         nphases = len(self.phases)
-        filled_len = self.width * self.progress
+        filled_len = width * self.progress
         nfull = int(filled_len)                      # Number of full chars
         phase = int((filled_len - nfull) * nphases)  # Phase of last char
-        nempty = self.width - nfull                  # Number of empty chars
+        nempty = width - nfull                       # Number of empty chars
 
-        message = self.message % self
         bar = color(self.phases[-1] * nfull, fg=self.color)
         current = self.phases[phase] if phase > 0 else ''
         empty = self.empty_fill * max(0, nempty - len(current))
-        suffix = self.suffix % self
-        line = ''.join([message, self.bar_prefix, bar, current, empty,
-                        self.bar_suffix, suffix])
-        self.writeln(line)
+        return bar + current + empty
 
 
 class PixelBar(IncrementalBar):
