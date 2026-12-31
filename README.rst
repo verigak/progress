@@ -91,6 +91,21 @@ This will produce a bar like the following: ::
 
     Loading |@@@@@@@@@@@@@                   | 42%
 
+To keep a long suffix from wrapping as the counter grows, reserve one
+column at the right edge of the terminal (Python 3.3+):
+
+.. code-block:: python
+
+    from shutil import get_terminal_size
+
+    columns = get_terminal_size().columns
+    bar = Bar('Loading', max=100, max_line_width=columns - 1)
+
+On each update, the bar shrinks to fit the formatted message, delimiters
+and suffix within ``max_line_width``. It never grows beyond ``width``.
+Labels are kept intact even if they alone exceed the limit. This assumes
+plain, single-column characters. The default is no limit.
+
 You can use a number of template arguments in ``message`` and ``suffix``:
 
 ==========  ================================
